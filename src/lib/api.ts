@@ -57,31 +57,17 @@ export function buildExampleSubscriptionUrl(): string {
   return buildSubscriptionUrl({ subscriptionUrl: EXAMPLE_SUBSCRIPTION_URL })
 }
 
-export type RulesMergeMode = 'replace' | 'prepend' | 'append'
-
 export interface RulesConfig {
   rules: string[]
-  rulesMerge: RulesMergeMode
 }
 
 export interface RulesInput {
   rules?: string[]
-  rulesMerge?: RulesMergeMode
 }
 
 export interface HealthStatus {
   ok: boolean
   service: string
-}
-
-export interface AdminMeta {
-  service: string
-  version: string
-  authEnabled: boolean
-}
-
-export interface RulesSummary {
-  ruleCount: number
 }
 
 export interface SubPreviewResult {
@@ -120,42 +106,8 @@ export async function getHealth(): Promise<HealthStatus> {
   return handleResponse<HealthStatus>(await fetch(apiUrl('/health')))
 }
 
-export async function getAdminMeta(): Promise<AdminMeta> {
-  return handleResponse<AdminMeta>(await fetch(apiUrl('/api/admin/meta')))
-}
-
 export async function getRules(): Promise<RulesConfig> {
   return handleResponse<RulesConfig>(await fetch(apiUrl('/api/rules')))
-}
-
-export async function getRulesSummary(): Promise<RulesSummary> {
-  const rules = await getRules()
-  return {
-    ruleCount: rules.rules?.length ?? 0,
-  }
-}
-
-export interface CustomRuleset {
-  id: string
-  name: string
-  rules: { type: string; content: string; policy: string }[]
-  createdAt: number
-}
-
-export async function getCustomRulesets(): Promise<CustomRuleset[]> {
-  return handleResponse<CustomRuleset[]>(
-    await fetch(apiUrl('/api/rulesets'), { headers: authHeaders() }),
-  )
-}
-
-export async function saveCustomRulesets(rulesets: CustomRuleset[]): Promise<CustomRuleset[]> {
-  return handleResponse<CustomRuleset[]>(
-    await fetch(apiUrl('/api/rulesets'), {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json', ...authHeaders() },
-      body: JSON.stringify(rulesets),
-    }),
-  )
 }
 
 export async function saveRules(input: RulesInput): Promise<RulesConfig> {
@@ -171,15 +123,6 @@ export async function saveRules(input: RulesInput): Promise<RulesConfig> {
 export async function getRulesDefault(): Promise<RulesConfig> {
   return handleResponse<RulesConfig>(
     await fetch(apiUrl('/api/rules/default'), { headers: authHeaders() }),
-  )
-}
-
-export async function resetRules(): Promise<RulesConfig> {
-  return handleResponse<RulesConfig>(
-    await fetch(apiUrl('/api/rules/reset'), {
-      method: 'POST',
-      headers: authHeaders(),
-    }),
   )
 }
 
@@ -206,7 +149,6 @@ export async function saveSubscriptionConfig(updateInterval: UpdateIntervalMode)
 export interface OutputSettings {
   urlTestUrl: string
   urlTestInterval: number
-  skipProxy: string
   dnsServer: string
 }
 

@@ -23,7 +23,6 @@ import {
 const EMPTY_OUTPUT: OutputSettings = {
   urlTestUrl: '',
   urlTestInterval: 300,
-  skipProxy: '',
   dnsServer: '',
 }
 
