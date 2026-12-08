@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
-import { Check, Plus, Trash2 } from 'lucide-react'
+import { Plus, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { cn } from '@/lib/utils'
 import {
   addBackend,
   backendUrl,
@@ -124,6 +124,7 @@ export function BackendManager({ autoOpenAdd = false, onConfiguredChange }: Back
   }
 
   function handleSwitch(id: string) {
+    if (id === activeId) return
     setActiveBackendId(id)
     refresh()
     toast.success('后端已切换')
@@ -131,47 +132,56 @@ export function BackendManager({ autoOpenAdd = false, onConfiguredChange }: Back
 
   return (
     <div className="space-y-3">
-      {backends.length > 0 ? (
-        <div className="space-y-1.5">
-          <Label className="text-xs">当前后端</Label>
-          <Select value={activeId ?? ''} onValueChange={handleSwitch}>
-            <SelectTrigger className="h-9 text-sm">
-              <SelectValue placeholder="选择后端" />
-            </SelectTrigger>
-            <SelectContent>
-              {backends.map((backend) => (
-                <SelectItem key={backend.id} value={backend.id}>
-                  {backendUrl(backend)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-      ) : (
+      {backends.length === 0 ? (
         <p className="text-xs text-muted-foreground">尚未添加后端，点击下方按钮添加</p>
-      )}
-
-      {backends.map((backend) => (
-        <div key={backend.id} className="flex items-center gap-2 rounded-lg border p-2">
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2">
-              <span className="text-sm font-medium">{backendUrl(backend)}</span>
-              {activeId === backend.id && <Check className="h-3.5 w-3.5 shrink-0 text-green-600" />}
-            </div>
-          </div>
-          <Button variant="ghost" size="sm" className="shrink-0" onClick={() => openEdit(backend)}>
-            编辑
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="shrink-0 text-destructive"
-            onClick={() => handleRemove(backend.id)}
-          >
-            <Trash2 className="h-4 w-4" />
-          </Button>
+      ) : (
+        <div className="space-y-1.5">
+          {backends.map((backend) => {
+            const active = activeId === backend.id
+            return (
+              <div
+                key={backend.id}
+                className={cn(
+                  'flex items-center gap-1 rounded-lg border p-1.5 pl-2.5',
+                  active ? 'border-foreground/25 bg-accent/50' : 'hover:bg-accent/30',
+                )}
+              >
+                <button
+                  type="button"
+                  aria-pressed={active}
+                  className="flex min-w-0 flex-1 items-center gap-2.5 py-1 text-left"
+                  onClick={() => handleSwitch(backend.id)}
+                >
+                  <span
+                    aria-hidden
+                    className={cn(
+                      'flex h-4 w-4 shrink-0 items-center justify-center rounded-full border',
+                      active ? 'border-foreground' : 'border-muted-foreground/60',
+                    )}
+                  >
+                    {active && <span className="h-2 w-2 rounded-full bg-foreground" />}
+                  </span>
+                  <span className="min-w-0 truncate text-sm font-medium">{backendUrl(backend)}</span>
+                  {active && (
+                    <span className="shrink-0 text-[11px] text-muted-foreground">当前</span>
+                  )}
+                </button>
+                <Button variant="ghost" size="sm" className="shrink-0" onClick={() => openEdit(backend)}>
+                  编辑
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="shrink-0 text-destructive"
+                  onClick={() => handleRemove(backend.id)}
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </div>
+            )
+          })}
         </div>
-      ))}
+      )}
 
       <Button variant="outline" size="sm" className="w-full gap-1.5" onClick={openAdd}>
         <Plus className="h-4 w-4" />
