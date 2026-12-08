@@ -38,14 +38,13 @@ const CLIENT_FORMAT_OPTIONS: { value: SubTarget; label: string; hint: string }[]
 export function SubscriptionPage() {
   const [subscriptionUrl, setSubscriptionUrl] = useState('')
   const [target, setTarget] = useState<SubTarget>('')
-  const [ua, setUa] = useState('')
   const [recentVersion, setRecentVersion] = useState(0)
   const [preview, setPreview] = useState<SubPreviewResult | null>(null)
   const [testing, setTesting] = useState(false)
 
   const subUrl = useMemo(
-    () => buildSubscriptionUrl({ subscriptionUrl: subscriptionUrl || undefined, target, ua }),
-    [subscriptionUrl, target, ua],
+    () => buildSubscriptionUrl({ subscriptionUrl: subscriptionUrl || undefined, target }),
+    [subscriptionUrl, target],
   )
 
   const canUse = subscriptionUrl.trim().length > 0
@@ -72,13 +71,11 @@ export function SubscriptionPage() {
     setTesting(true)
     setPreview(null)
     try {
-      const result = await previewSubscription(subscriptionUrl, target, ua)
+      const result = await previewSubscription(subscriptionUrl, target || 'clash')
       setPreview(result)
       if (result.ok) {
         rememberRecent(subscriptionUrl)
-        toast.success('测试完成')
-      } else {
-        toast.error(result.error ?? '测试失败')
+        toast.success(target ? '测试完成' : '测试完成（按 Clash Meta 模拟）')
       }
     } finally {
       setTesting(false)
@@ -104,6 +101,9 @@ export function SubscriptionPage() {
               recentVersion={recentVersion}
               placeholder="https://example.com/sub?token=..."
             />
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              请在客户端里更新订阅。用浏览器直接打开原始订阅链接会跳过转换。
+            </p>
           </div>
 
           <div className="space-y-2">
@@ -126,21 +126,6 @@ export function SubscriptionPage() {
                 ))}
               </SelectContent>
             </Select>
-            <p className="text-xs leading-relaxed text-muted-foreground">{selectedFormat.hint}</p>
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="fetch-ua">拉取 UA（可选）</Label>
-            <Input
-              id="fetch-ua"
-              value={ua}
-              onChange={(e) => setUa(e.target.value)}
-              placeholder="例如 clash-verge/v2.5.1"
-              className="font-mono text-xs"
-            />
-            <p className="text-xs leading-relaxed text-muted-foreground">
-              写入查询参数 ua，指定拉取订阅源时使用的 User-Agent；部分机场按 UA 返回不同内容
-            </p>
           </div>
         </CardContent>
       </Card>
@@ -166,7 +151,9 @@ export function SubscriptionPage() {
         <Card>
           <CardHeader className="p-4 pb-3 sm:p-5 sm:pb-3">
             <CardTitle className="text-base">拉取结果</CardTitle>
-            <CardDescription className="text-xs">模拟客户端请求，预览实际下发的配置内容</CardDescription>
+            <CardDescription className="text-xs">
+              {target ? '按所选格式预览转换结果' : '浏览器无法改写 UA，自动识别时按 Clash Meta 预览'}
+            </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4 p-4 pt-0 sm:p-5 sm:pt-0">
             {preview.ok ? (
@@ -222,20 +209,6 @@ export function SubscriptionPage() {
           </CardContent>
         </Card>
       )}
-
-      <Card>
-        <CardHeader className="p-4 pb-3 sm:p-5 sm:pb-3">
-          <CardTitle className="text-base">说明</CardTitle>
-        </CardHeader>
-        <CardContent className="p-4 pt-0 sm:p-5 sm:pt-0">
-          <ul className="list-inside list-disc space-y-2 text-sm leading-relaxed text-muted-foreground">
-            <li>
-              输出 Clash 格式时会合并 <code className="text-xs">data/rules.yaml</code>；可在「规则」页配置与订阅自带内容的合并方式。
-            </li>
-            <li>在浏览器直接打开原始订阅链接会跳过转换；请通过客户端更新订阅或使用「测试拉取」验证。</li>
-          </ul>
-        </CardContent>
-      </Card>
     </div>
   )
 }

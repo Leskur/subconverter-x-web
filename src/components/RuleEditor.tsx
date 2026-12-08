@@ -1,4 +1,3 @@
-import type { RulesMergeMode } from '@/lib/api'
 import { GripVertical, Plus, Trash2, Link } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { uuid } from '@/lib/uuid'
@@ -39,20 +38,11 @@ const POLICIES = [
 interface RuleEditorProps {
   rules: Rule[]
   onChange: (rules: Rule[]) => void
-  rulesMerge: RulesMergeMode
-  onToggleSubscriptionRules: (show: boolean) => void
 }
 
-export function RuleEditor({ rules, onChange, rulesMerge, onToggleSubscriptionRules }: RuleEditorProps) {
+export function RuleEditor({ rules, onChange }: RuleEditorProps) {
   const [dragList, setDragList] = useState<Rule[] | null>(null)
   const [draggedId, setDraggedId] = useState<string | null>(null)
-  const showSubscriptionRules = rulesMerge !== 'replace'
-  const subscriptionRulesHint =
-    rulesMerge === 'append'
-      ? '已启用（订阅优先）'
-      : rulesMerge === 'prepend'
-        ? '已启用（自定义优先）'
-        : '已禁用'
 
   const allRules = dragList ?? rules
   const displayRules = allRules.filter((r) => r.type !== 'MATCH')
@@ -256,28 +246,6 @@ export function RuleEditor({ rules, onChange, rulesMerge, onToggleSubscriptionRu
           </div>
         )
       })}
-
-      {/* 订阅规则占位块（固定底部） */}
-      <div
-        className={`grid grid-cols-[32px_110px_1fr_160px_56px] gap-2 px-3 py-2.5 border-t items-center min-h-[52px] transition-colors ${
-          showSubscriptionRules ? 'bg-muted/40' : 'bg-muted/20 opacity-50'
-        }`}
-      >
-        <div></div>
-        <span className="text-xs font-medium text-muted-foreground">订阅规则</span>
-        <span className="text-xs text-muted-foreground italic">
-          {subscriptionRulesHint}
-        </span>
-        <div></div>
-        <div className="flex justify-center">
-          <Switch
-            checked={showSubscriptionRules}
-            onCheckedChange={(checked) => onToggleSubscriptionRules(checked)}
-            title={showSubscriptionRules ? '禁用订阅规则' : '启用订阅规则'}
-            className="mr-7"
-          />
-        </div>
-      </div>
 
       {/* MATCH 默认策略（固定最底部） */}
       {matchRule && (

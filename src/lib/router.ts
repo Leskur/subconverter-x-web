@@ -1,4 +1,4 @@
-export type AdminPage = 'subscription' | 'rules' | 'settings'
+export type AdminPage = 'subscription' | 'defaults' | 'settings'
 
 export interface AdminRoute {
   page: AdminPage
@@ -9,14 +9,14 @@ function parseHash(): AdminRoute {
   const page = hash.split('/').filter(Boolean)[0]
 
   if (page === 'subscription') return { page: 'subscription' }
-  if (page === 'rules') return { page: 'rules' }
+  if (page === 'defaults' || page === 'rules') return { page: 'defaults' }
   if (page === 'settings') return { page: 'settings' }
   return { page: 'subscription' }
 }
 
 export function routeToHash(route: AdminRoute): string {
   if (route.page === 'subscription') return '#/subscription'
-  if (route.page === 'rules') return '#/rules'
+  if (route.page === 'defaults') return '#/defaults'
   return '#/settings'
 }
 

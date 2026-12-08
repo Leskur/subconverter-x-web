@@ -1,43 +1,39 @@
-import { Github, Link2, ScrollText, Settings, Server, Plus } from 'lucide-react'
+import { FileSliders, Moon, Plus, Rss, Server, Settings, Sun, type LucideIcon } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { BackendManager } from '@/components/BackendManager'
 import { cn } from '@/lib/utils'
 import { navigateRoute, type AdminPage, type AdminRoute } from '@/lib/router'
-import { getAdminMeta, type AdminMeta } from '@/lib/api'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { getActiveBackend } from '@/lib/backends'
+import { getActiveBackend, subscribeBackendChange } from '@/lib/backends'
 
 interface NavItem {
   page: AdminPage
   label: string
-  icon: typeof Link2
+  icon: LucideIcon
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { page: 'subscription', label: '订阅', icon: Link2 },
-  { page: 'rules', label: '规则', icon: ScrollText },
+  { page: 'subscription', label: '订阅', icon: Rss },
+  { page: 'defaults', label: '缺省配置', icon: FileSliders },
   { page: 'settings', label: '设置', icon: Settings },
 ]
+
+export type ThemeMode = 'light' | 'dark'
 
 interface AdminLayoutProps {
   route: AdminRoute
   children: ReactNode
+  theme: ThemeMode
+  onThemeChange: (mode: ThemeMode) => void
 }
 
-export function AdminLayout({ route, children }: AdminLayoutProps) {
-  const [meta, setMeta] = useState<AdminMeta | null>(null)
+export function AdminLayout({ route, children, theme, onThemeChange }: AdminLayoutProps) {
   const [backendDialogOpen, setBackendDialogOpen] = useState(false)
   const [autoOpenAdd, setAutoOpenAdd] = useState(false)
   const [hasBackend, setHasBackend] = useState(() => !!getActiveBackend())
 
-  useEffect(() => {
-    if (!hasBackend) {
-      setMeta(null)
-      return
-    }
-    getAdminMeta().then(setMeta).catch(() => {})
-  }, [hasBackend])
+  useEffect(() => subscribeBackendChange(() => setHasBackend(!!getActiveBackend())), [])
 
   useEffect(() => {
     if (!backendDialogOpen) {
@@ -45,35 +41,56 @@ export function AdminLayout({ route, children }: AdminLayoutProps) {
     }
   }, [backendDialogOpen])
 
+  const nextTheme = theme === 'dark' ? 'light' : 'dark'
+
+  function renderNavItem(item: NavItem, compact: boolean) {
+    const Icon = item.icon
+    const active = route.page === item.page
+    return (
+      <button
+        key={item.page}
+        type="button"
+        onClick={() => navigateRoute({ page: item.page })}
+        className={cn(
+          'flex items-center transition-colors',
+          compact
+            ? 'h-14 flex-col justify-center gap-1.5 px-2 text-[11px] leading-none'
+            : 'h-14 gap-1.5 px-3 text-sm',
+          active
+            ? 'font-semibold text-foreground'
+            : 'font-medium text-muted-foreground hover:text-foreground',
+        )}
+      >
+        <Icon className={compact ? 'h-5 w-5' : 'h-4 w-4'} />
+        {item.label}
+      </button>
+    )
+  }
+
   return (
-    <div className="flex min-h-screen flex-col">
+    <div>
       <header className="sticky top-0 z-10 border-b bg-card">
-        <div className="mx-auto flex w-full max-w-5xl items-center gap-1 px-4 py-1">
-          <span className="mr-3 text-sm font-bold tracking-tight text-foreground">Subconverter X</span>
-          <nav className="flex items-center">
-            {NAV_ITEMS.map((item) => {
-              const Icon = item.icon
-              const active = route.page === item.page
-              return (
-                <button
-                  key={item.page}
-                  type="button"
-                  onClick={() => navigateRoute({ page: item.page })}
-                  className={cn(
-                    'flex items-center gap-1.5 px-3 py-4 text-sm transition-colors',
-                    active
-                      ? 'font-semibold text-foreground'
-                      : 'font-medium text-muted-foreground hover:text-foreground',
-                  )}
-                >
-                  <Icon className="h-3.5 w-3.5" />
-                  {item.label}
-                </button>
-              )
-            })}
+        <div className="mx-auto flex h-14 w-full max-w-5xl items-center gap-1 px-4">
+          <span className="mr-3 text-base font-semibold tracking-tight text-foreground">Subconverter X</span>
+          <nav className="hidden items-center sm:flex">
+            {NAV_ITEMS.map((item) => renderNavItem(item, false))}
           </nav>
+          <button
+            type="button"
+            title={nextTheme === 'dark' ? '切换为暗色' : '切换为亮色'}
+            aria-label={nextTheme === 'dark' ? '切换为暗色' : '切换为亮色'}
+            onClick={() => onThemeChange(nextTheme)}
+            className="ml-auto flex h-10 w-10 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+          >
+            {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+          </button>
         </div>
       </header>
+      <nav className="fixed inset-x-0 bottom-0 z-20 border-t bg-card pb-[env(safe-area-inset-bottom)] sm:hidden">
+        <div className="grid grid-cols-3">
+          {NAV_ITEMS.map((item) => renderNavItem(item, true))}
+        </div>
+      </nav>
 
       <Dialog
         open={backendDialogOpen}
@@ -91,9 +108,9 @@ export function AdminLayout({ route, children }: AdminLayoutProps) {
         </DialogContent>
       </Dialog>
 
-      <main className="flex-1 p-4 md:p-5">
+      <main className="mx-auto w-full max-w-5xl px-4 py-4 pb-[calc(3.5rem+env(safe-area-inset-bottom)+1.5rem)] sm:p-5">
         {hasBackend ? (
-          <div className="mx-auto w-full max-w-5xl">{children}</div>
+          children
         ) : (
           <div className="mx-auto flex w-full max-w-md flex-col items-center gap-4 py-16 text-center">
             <Server className="h-12 w-12 text-muted-foreground" />
@@ -108,26 +125,6 @@ export function AdminLayout({ route, children }: AdminLayoutProps) {
           </div>
         )}
       </main>
-
-      <footer className="border-t bg-card py-3">
-        <div className="mx-auto flex w-full max-w-5xl items-center justify-start px-4 text-[11px] text-muted-foreground">
-          <span className="flex items-center gap-2">
-            <a
-              href="https://github.com/Leskur/subconverter-x-server"
-              target="_blank"
-              rel="noreferrer"
-              className="hover:text-foreground flex items-center gap-1"
-            >
-              <Github className="h-4 w-4" />
-              GitHub
-            </a>
-            <span>·</span>
-            Panel v{__APP_VERSION__}
-            <span>·</span>
-            Server {meta ? `v${meta.version}` : '—'}
-          </span>
-        </div>
-      </footer>
     </div>
   )
 }
